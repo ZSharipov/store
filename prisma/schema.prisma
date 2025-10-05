@@ -1,15 +1,108 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
+}
+
+model categories {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique(map: "name") @db.VarChar(255)
+  description String?    @db.Text
+  created_at  DateTime?  @default(now()) @db.Timestamp(0)
+  updated_at  DateTime?  @default(now()) @db.Timestamp(0)
+  products    products[]
+}
+
+model customers {
+  id         Int       @id @default(autoincrement())
+  name       String    @unique(map: "name_UNIQUE") @db.VarChar(255)
+  email      String?   @db.VarChar(255)
+  phone      String?   @db.VarChar(50)
+  street     String?   @db.VarChar(255)
+  city       String?   @db.VarChar(100)
+  country    String?   @db.VarChar(100)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+  updated_at DateTime? @default(now()) @db.Timestamp(0)
+  orders     orders[]
+}
+
+model order_items {
+  order_id   Int
+  product_id Int
+  quantity   Int
+  orders     orders   @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_items_ibfk_1")
+  products   products @relation(fields: [product_id], references: [id], onUpdate: NoAction, map: "order_items_ibfk_2")
+
+  @@id([order_id, product_id])
+  @@index([product_id], map: "product_id")
+}
+
+model orders {
+  id          Int            @id @default(autoincrement())
+  customer_id Int
+  total       Decimal        @db.Decimal(10, 2)
+  status      orders_status? @default(pending)
+  created_at  DateTime?      @default(now()) @db.Timestamp(0)
+  updated_at  DateTime?      @default(now()) @db.Timestamp(0)
+  order_items order_items[]
+  customers   customers      @relation(fields: [customer_id], references: [id], onUpdate: NoAction, map: "orders_ibfk_1")
+
+  @@index([customer_id], map: "customer_id")
+}
+
+model products {
+  id          Int           @id @default(autoincrement())
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  price       Decimal       @db.Decimal(10, 2)
+  stock       Int
+  category_id Int
+  supplier_id Int
+  created_at  DateTime?     @default(now()) @db.Timestamp(0)
+  updated_at  DateTime?     @default(now()) @db.Timestamp(0)
+  order_items order_items[]
+  categories  categories    @relation(fields: [category_id], references: [id], onUpdate: NoAction, map: "products_ibfk_1")
+  suppliers   suppliers     @relation(fields: [supplier_id], references: [id], onUpdate: NoAction, map: "products_ibfk_2")
+
+  @@index([category_id], map: "idx_products_category_id")
+  @@index([supplier_id], map: "idx_products_supplier_id")
+}
+
+model suppliers {
+  id         Int        @id @default(autoincrement())
+  name       String     @unique(map: "name") @db.VarChar(255)
+  email      String?    @db.VarChar(255)
+  phone      String?    @db.VarChar(50)
+  street     String?    @db.VarChar(255)
+  city       String?    @db.VarChar(100)
+  country    String?    @db.VarChar(100)
+  created_at DateTime?  @default(now()) @db.Timestamp(0)
+  updated_at DateTime?  @default(now()) @db.Timestamp(0)
+  products   products[]
+}
+
+model users {
+  id         Int         @id @default(autoincrement())
+  email      String      @unique(map: "email") @db.VarChar(255)
+  password   String      @db.VarChar(255)
+  name       String      @db.VarChar(255)
+  role       users_role? @default(user)
+  birthday   DateTime?   @db.Date
+  created_at DateTime?   @default(now()) @db.Timestamp(0)
+  updated_at DateTime?   @default(now()) @db.Timestamp(0)
+}
+
+enum orders_status {
+  pending
+  delivered
+  returned
+}
+
+enum users_role {
+  user
+  admin
 }

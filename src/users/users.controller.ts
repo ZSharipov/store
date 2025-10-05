@@ -15,7 +15,9 @@ import {
   GetUserParams,
   GetUsersDTO,
   getUsersQueryDTO,
+  UpdateUserDTO,
 } from './dto';
+import { Prisma } from 'generated/prisma';
 
 @Controller('users')
 export class UsersController {
@@ -31,21 +33,20 @@ export class UsersController {
   }
 
   @Post()
-  createUser(@Body() data: CreateUserDTO): Promise<CreateUserDTO> {
+  createUser(@Body() data: CreateUserDTO): Promise<number> {
     return this.userService.createUser(data);
   }
 
   @Put(':userId')
   updateUser(
     @Param() { userId }: GetUserParams,
-    @Body() data: CreateUserDTO,
-  ): Promise<CreateUserDTO> {
-    console.log('userId :>> ', userId);
-    return this.userService.updateUser(data);
+    @Body() data: UpdateUserDTO,
+  ): Promise<GetUserDTO> {
+    return this.userService.updateUser(userId, data);
   }
 
   @Delete(':userId')
-  delete(@Param() { userId }: GetUserParams): Promise<void> {
+  delete(@Param() { userId }: GetUserParams): Promise<Prisma.BatchPayload> {
     return this.userService.deleteUser(userId);
   }
 }
